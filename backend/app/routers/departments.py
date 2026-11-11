@@ -48,6 +48,25 @@ async def get_tree(db: AsyncSession = Depends(get_db)):
     return roots
 
 
+_EN_RU_LAYOUT = str.maketrans(
+    "qwertyuiop[]asdfghjkl;'zxcvbnm,.`",
+    "йцукенгшщзхъфывапролджэячсмитьбюё",
+)
+_RU_EN_LAYOUT = str.maketrans(
+    "йцукенгшщзхъфывапролджэячсмитьбюё",
+    "qwertyuiop[]asdfghjkl;'zxcvbnm,.`",
+)
+
+
+def _search_variants(needle: str) -> list[str]:
+    variants = {needle}
+    if needle.isascii():
+        variants.add(needle.translate(_EN_RU_LAYOUT))
+    else:
+        variants.add(needle.translate(_RU_EN_LAYOUT))
+    return list(variants)
+
+
 @router.get("/search", response_model=SearchResult)
 async def search(
     q: str = Query(max_length=100),
@@ -56,9 +75,12 @@ async def search(
     needle = q.strip().lower()
     if not needle:
         return SearchResult()
+    needles = _search_variants(needle)
 
     def match(column):
-        return func.lower(column).contains(needle, autoescape=True)
+        return or_(
+            *(func.lower(column).contains(n, autoescape=True) for n in needles)
+        )
 
     searchable = (
         Employee.full_name,
