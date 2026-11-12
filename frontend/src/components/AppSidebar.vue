@@ -22,11 +22,13 @@
         />
       </svg>
       <input
+        ref="searchInput"
         type="search"
         v-model="query"
         placeholder="Поиск по имени, логину, телефону..."
         @input="onSearchInput"
       />
+      <kbd class="search-kbd" title="Быстрый фокус на поиск">Ctrl K</kbd>
     </div>
 
     <DepartmentTree />
@@ -87,7 +89,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { apiPost } from '../api'
@@ -100,7 +102,22 @@ const router = useRouter()
 const toast = useToast()
 
 const query = ref('')
+const searchInput = ref(null)
 const importing = ref(false)
+
+function onGlobalKeydown(e) {
+  const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    searchInput.value?.focus()
+    searchInput.value?.select()
+  } else if (!typing && e.key === '/') {
+    e.preventDefault()
+    searchInput.value?.focus()
+  }
+}
+onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
+onUnmounted(() => window.removeEventListener('keydown', onGlobalKeydown))
 
 const WIDTH_KEY = 'phonebook.sidebar-width'
 const DEFAULT_WIDTH = 600

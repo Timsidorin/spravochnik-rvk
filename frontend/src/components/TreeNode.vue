@@ -6,6 +6,7 @@
         active: isActive,
         'drop-above': dropPos === 'above',
         'drop-below': dropPos === 'below',
+        'dept-highlight': isAdminDept,
       }"
       :draggable="auth.isAdmin"
       @click="toggle"
@@ -137,6 +138,9 @@ function onDragEnd() {
 
 const hasChildren = computed(() => props.node.children?.length > 0)
 const isActive = computed(() => route.params.id === String(props.node.id))
+const isAdminDept = computed(
+  () => props.node.name?.trim().toLowerCase() === 'администрация'
+)
 
 function toggle() {
   if (hasChildren.value) isOpen.value = !isOpen.value
@@ -285,6 +289,33 @@ function toggle() {
 .tree-row.active .tree-count {
   color: var(--text-primary, #1c1917);
   background: var(--accent-soft-strong, rgba(28, 25, 23, 0.1));
+}
+
+.tree-row.dept-highlight .tree-label {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.tree-row.dept-highlight .tree-icon,
+.tree-row.dept-highlight .tree-dot {
+  color: var(--danger);
+}
+
+.tree-row.dept-highlight {
+  background: var(--danger-soft);
+}
+
+.tree-row.dept-highlight:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.tree-row.dept-highlight.active {
+  color: var(--danger);
+}
+
+.tree-row.dept-highlight.active::after {
+  background: var(--danger);
 }
 
 .tree-row[draggable='true'] {

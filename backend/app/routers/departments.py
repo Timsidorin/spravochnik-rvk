@@ -8,6 +8,8 @@ from ..schemas import DepartmentNode, DepartmentDetail, EmployeeShort, SearchRes
 
 router = APIRouter(prefix="/api/departments", tags=["departments"])
 
+PINNED_DEPARTMENT = "администрация"
+
 
 async def _employee_counts(db: AsyncSession) -> dict[int, int]:
     rows = await db.execute(
@@ -20,11 +22,23 @@ async def _employee_counts(db: AsyncSession) -> dict[int, int]:
 
 @router.get("/tree", response_model=list[DepartmentNode])
 async def get_tree(db: AsyncSession = Depends(get_db)):
-    depts = (
-        await db.execute(
-            select(Department).order_by(Department.sort_order, func.lower(Department.name))
+    depts = list(
+        (
+            await db.execute(
+                select(Department).order_by(
+                    Department.sort_order, func.lower(Department.name)
+                )
+            )
+        ).scalars().all()
+    )
+    # «Администрация» всегда первая в своём уровне дерева
+    depts.sort(
+        key=lambda d: (
+            d.name.strip().lower() != PINNED_DEPARTMENT,
+            d.sort_order,
+            d.name.lower(),
         )
-    ).scalars().all()
+    )
     counts = await _employee_counts(db)
 
     nodes: dict[int, dict] = {}
@@ -111,9 +125,18 @@ async def search(
     ).scalars().all()
 
     dept_counts = await _employee_counts(db)
+    dept_names = dict(
+        (await db.execute(select(Department.id, Department.name))).all()
+    )
+
+    out = []
+    for e in employees:
+        item = EmployeeShort.model_validate(e)
+        item.department_name = dept_names.get(e.department_id)
+        out.append(item)
 
     return SearchResult(
-        employees=[EmployeeShort.model_validate(e) for e in employees],
+        employees=out,
         departments=[
             DepartmentNode(
                 id=d.id,

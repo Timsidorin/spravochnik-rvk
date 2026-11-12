@@ -50,6 +50,7 @@ class EmployeeShort(BaseModel):
     sip_line: Optional[str] = None
     office: Optional[str] = None
     city: Optional[str] = None
+    department_name: Optional[str] = None
 
 
 class DepartmentNode(BaseModel):

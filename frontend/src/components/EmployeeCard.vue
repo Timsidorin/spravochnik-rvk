@@ -42,6 +42,10 @@
           Должность не указана
         </div>
 
+        <div v-if="emp.department_name" class="emp-dept" :title="emp.department_name">
+          {{ emp.department_name }}
+        </div>
+
         <div class="emp-phones">
           <span v-if="auth.isAdmin" class="emp-phone emp-phone-edit" @click.stop>
             <input
@@ -322,6 +326,17 @@ function onClick() {
 
 .employee-card:hover .emp-title-text {
   background: #dbeafe;
+}
+
+.emp-dept {
+  display: inline-block;
+  margin: -4px 0 10px;
+  font-size: 11.5px;
+  color: var(--text-tertiary, #a8a29e);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .emp-title-empty {

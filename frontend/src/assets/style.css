@@ -334,7 +334,30 @@ a:hover {
   background: var(--bg-active);
 }
 
-.search-wrap input:focus {
+.search-kbd {
+  position: absolute;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-top: -4px;
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  pointer-events: none;
+  transition: opacity var(--t-fast);
+}
+
+.search-wrap:focus-within .search-kbd,
+.search-wrap input:not(:placeholder-shown) ~ .search-kbd {
+  opacity: 0;
+}
+
+.search-wrap input {
   border-color: var(--border-focus);
   background: var(--bg-surface);
   box-shadow: 0 0 0 3px var(--accent-soft);
