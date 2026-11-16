@@ -44,6 +44,17 @@ def _decode(token: str) -> dict:
         )
 
 
+def get_optional_user(
+    creds: Optional[HTTPAuthorizationCredentials] = Depends(security),
+) -> Optional[dict]:
+    if not creds:
+        return None
+    try:
+        return _decode(creds.credentials)
+    except HTTPException:
+        return None
+
+
 def get_current_user(
     creds: Optional[HTTPAuthorizationCredentials] = Depends(security),
 ) -> dict:

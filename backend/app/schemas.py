@@ -51,6 +51,7 @@ class EmployeeShort(BaseModel):
     office: Optional[str] = None
     city: Optional[str] = None
     department_name: Optional[str] = None
+    notes: Optional[str] = None
 
 
 class DepartmentNode(BaseModel):

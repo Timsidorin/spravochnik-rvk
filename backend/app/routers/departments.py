@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..auth import get_optional_user, is_admin
 from ..database import get_db
 from ..models import Department, Employee
 from ..schemas import DepartmentNode, DepartmentDetail, EmployeeShort, SearchResult
@@ -85,6 +86,7 @@ def _search_variants(needle: str) -> list[str]:
 async def search(
     q: str = Query(max_length=100),
     db: AsyncSession = Depends(get_db),
+    user: dict | None = Depends(get_optional_user),
 ):
     needle = q.strip().lower()
     if not needle:
@@ -129,10 +131,13 @@ async def search(
         (await db.execute(select(Department.id, Department.name))).all()
     )
 
+    can_see_notes = user is not None and await is_admin(db, user["sub"])
     out = []
     for e in employees:
         item = EmployeeShort.model_validate(e)
         item.department_name = dept_names.get(e.department_id)
+        if not can_see_notes:
+            item.notes = None
         out.append(item)
 
     return SearchResult(
@@ -150,7 +155,11 @@ async def search(
 
 
 @router.get("/{dept_id}", response_model=DepartmentDetail)
-async def get_department(dept_id: int, db: AsyncSession = Depends(get_db)):
+async def get_department(
+    dept_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: dict | None = Depends(get_optional_user),
+):
     dept = await db.get(Department, dept_id)
     if not dept:
         raise HTTPException(status_code=404, detail="Отдел не найден")
@@ -163,6 +172,14 @@ async def get_department(dept_id: int, db: AsyncSession = Depends(get_db)):
         )
     ).scalars().all()
 
+    can_see_notes = user is not None and await is_admin(db, user["sub"])
+
+    def to_short(e: Employee) -> EmployeeShort:
+        item = EmployeeShort.model_validate(e)
+        if not can_see_notes:
+            item.notes = None
+        return item
+
     head = next((e for e in all_emps if e.login == dept.head_login), None)
     others = [e for e in all_emps if e is not head]
 
@@ -171,6 +188,6 @@ async def get_department(dept_id: int, db: AsyncSession = Depends(get_db)):
         name=dept.name,
         parent_id=dept.parent_id,
         head_login=dept.head_login,
-        head=EmployeeShort.model_validate(head) if head else None,
-        employees=[EmployeeShort.model_validate(e) for e in others],
+        head=to_short(head) if head else None,
+        employees=[to_short(e) for e in others],
     )

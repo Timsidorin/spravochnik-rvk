@@ -69,6 +69,7 @@
             {{ p.label }}
           </a>
           <span v-if="!phones.length && !auth.isAdmin" class="emp-phone emp-phone-empty">нет номера</span>
+          <span v-if="auth.isAdmin && emp.notes" class="emp-notes" :title="emp.notes">{{ emp.notes }}</span>
         </div>
       </div>
     </div>
@@ -350,6 +351,18 @@ function onClick() {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.emp-notes {
+  align-self: center;
+  max-width: 100%;
+  margin-left: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-tertiary);
 }
 
 .emp-phone {

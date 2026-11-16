@@ -22,6 +22,7 @@ def _add_missing_columns(sync_conn) -> None:
     for table, column, ddl in (
         ("employees", "manual_phone_fields", "VARCHAR"),
         ("employees", "photo", "BLOB"),
+        ("employees", "notes", "VARCHAR"),
         ("departments", "sort_order", "INTEGER DEFAULT 0"),
     ):
         columns = {c["name"] for c in inspect(sync_conn).get_columns(table)}

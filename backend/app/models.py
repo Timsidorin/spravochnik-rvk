@@ -60,6 +60,7 @@ class Employee(Base):
     manual_phone_fields = Column(String, nullable=True)
     office = Column(String)
     city = Column(String)
+    notes = Column(String)
 
     photo = deferred(Column(LargeBinary))
     dn = Column(String, unique=True, index=True)
