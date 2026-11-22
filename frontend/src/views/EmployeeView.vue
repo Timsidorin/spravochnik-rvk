@@ -130,7 +130,7 @@
                 @keydown.enter.prevent="$event.target.blur()"
               />
             </div>
-            <span v-if="f.key === 'phone' && auth.isAdmin && emp.notes" class="phone-notes">{{ emp.notes }}</span>
+            <PcInfo v-if="f.key === 'phone' && auth.isAdmin && emp.notes" :notes="emp.notes" class="phone-notes" />
             <span class="save-indicator" :class="{ visible: savedField === f.key }">✓</span>
           </div>
         </template>
@@ -151,7 +151,7 @@
             <div class="detail-value">
               <a v-if="p.value" :href="`tel:${p.tel}`" class="detail-link detail-phone">{{ p.value }}</a>
               <span v-else class="detail-empty-value">не указан</span>
-              <span v-if="p.key === 'phone' && auth.isAdmin && emp.notes" class="phone-notes">{{ emp.notes }}</span>
+              <PcInfo v-if="p.key === 'phone' && auth.isAdmin && emp.notes" :notes="emp.notes" class="phone-notes" />
             </div>
             <button v-if="p.value" class="copy-btn" title="Скопировать" @click="copyToClipboard(p.tel)">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -215,6 +215,7 @@ import { apiDelete, apiGet, apiPut, apiUpload } from '../api'
 import { useToast } from '../composables/useToast'
 import { useRecent } from '../composables/useRecent'
 import { useAuthStore } from '../stores/auth'
+import PcInfo from '../components/PcInfo.vue'
 import { PHONE_FIELDS, formatPhone, initials, pickByName, photoUrl, toTel } from '../utils'
 
 const props = defineProps({
@@ -504,11 +505,6 @@ function goToDept() {
 
 .phone-notes {
   margin-left: 12px;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--text-tertiary);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .phone-input {

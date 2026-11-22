@@ -69,8 +69,19 @@
             {{ p.label }}
           </a>
           <span v-if="!phones.length && !auth.isAdmin" class="emp-phone emp-phone-empty">нет номера</span>
-          <span v-if="auth.isAdmin && emp.notes" class="emp-notes" :title="emp.notes">{{ emp.notes }}</span>
+          <PcInfo v-if="auth.isAdmin && emp.notes" :notes="emp.notes" class="emp-notes" />
         </div>
+        <a
+          v-if="auth.isAdmin && pcName"
+          class="remote-link"
+          href="https://127.0.0.1:8080/#/management/hosts"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Открыть KSC и скопировать имя компьютера"
+          @click.stop="copyPcName"
+          @keydown.stop
+        >Управлять удаленно</a>
+
       </div>
     </div>
   </div>
@@ -82,6 +93,8 @@ import { useRouter } from 'vue-router'
 import { apiPut, apiUpload } from '../api'
 import { useToast } from '../composables/useToast'
 import { useAuthStore } from '../stores/auth'
+import { parsePcInfo } from '../utils/pcInfo'
+import PcInfo from './PcInfo.vue'
 import { formatPhone, initials, pickByName, photoUrl, toTel } from '../utils'
 
 const props = defineProps({
@@ -92,6 +105,16 @@ const props = defineProps({
 const router = useRouter()
 const auth = useAuthStore()
 const toast = useToast()
+const pcName = computed(() => parsePcInfo(props.emp.notes)?.pc || '')
+
+async function copyPcName() {
+  if (!auth.isAdmin || !pcName.value) return
+  try {
+    await navigator.clipboard.writeText(pcName.value)
+  } catch {
+    toast.error(`Не удалось скопировать имя ПК: ${pcName.value}`)
+  }
+}
 
 const phoneDraft = ref(props.emp.phone || '')
 const saving = ref(false)
@@ -358,11 +381,6 @@ function onClick() {
   max-width: 100%;
   margin-left: 6px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--text-tertiary);
 }
 
 .emp-phone {
@@ -387,6 +405,21 @@ function onClick() {
   font-size: 12px;
   font-style: italic;
   cursor: inherit;
+}
+
+.remote-link {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.remote-link:hover {
+  color: var(--accent, #4c6ef5);
 }
 
 .emp-phone-edit {
