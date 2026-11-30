@@ -12,6 +12,10 @@ router = APIRouter(prefix="/api/departments", tags=["departments"])
 PINNED_DEPARTMENT = "администрация"
 
 
+def _is_manual_dept(d: Department) -> bool:
+    return (d.dn or "").startswith("manual:")
+
+
 async def _employee_counts(db: AsyncSession) -> dict[int, int]:
     rows = await db.execute(
         select(Employee.department_id, func.count(Employee.id))
@@ -50,6 +54,7 @@ async def get_tree(db: AsyncSession = Depends(get_db)):
             "parent_id": d.parent_id,
             "head_login": d.head_login,
             "employees_count": counts.get(d.id, 0),
+            "manual": _is_manual_dept(d),
             "children": [],
         }
 
@@ -148,6 +153,7 @@ async def search(
                 name=d.name,
                 head_login=d.head_login,
                 employees_count=dept_counts.get(d.id, 0),
+                manual=_is_manual_dept(d),
             )
             for d in departments
         ],
@@ -188,6 +194,7 @@ async def get_department(
         name=dept.name,
         parent_id=dept.parent_id,
         head_login=dept.head_login,
+        manual=_is_manual_dept(dept),
         head=to_short(head) if head else None,
         employees=[to_short(e) for e in others],
     )

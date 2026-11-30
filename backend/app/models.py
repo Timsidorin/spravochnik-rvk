@@ -68,6 +68,11 @@ class Employee(Base):
 
     department = relationship("Department", back_populates="employees")
 
+    @property
+    def manual(self) -> bool:
+        """True для сотрудников, добавленных вручную (не из AD)."""
+        return self.dn is None
+
     def __repr__(self) -> str:
         return f"<Employee {self.login}>"
 

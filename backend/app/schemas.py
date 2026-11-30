@@ -52,6 +52,7 @@ class EmployeeShort(BaseModel):
     city: Optional[str] = None
     department_name: Optional[str] = None
     notes: Optional[str] = None
+    manual: bool = False
 
 
 class DepartmentNode(BaseModel):
@@ -60,6 +61,7 @@ class DepartmentNode(BaseModel):
     parent_id: Optional[int] = None
     head_login: Optional[str] = None
     employees_count: int = 0
+    manual: bool = False
     children: list["DepartmentNode"] = []
 
 
@@ -75,8 +77,64 @@ class DepartmentDetail(BaseModel):
     name: str
     parent_id: Optional[int] = None
     head_login: Optional[str] = None
+    manual: bool = False
     head: Optional[EmployeeShort] = None
     employees: list[EmployeeShort] = []
+
+
+class DepartmentFlat(BaseModel):
+    id: int
+    name: str
+    parent_id: Optional[int] = None
+    manual: bool = False
+
+
+class DirectoryAdmin(BaseModel):
+    departments: list[DepartmentFlat] = []
+    employees: list[EmployeeShort] = []
+
+
+class EmployeeIn(BaseModel):
+    login: Name
+    full_name: Name
+    display_name: Optional[str] = Field(default=None, max_length=256)
+    email: Optional[str] = Field(default=None, max_length=256)
+    title: Optional[str] = Field(default=None, max_length=256)
+    department_id: Optional[int] = None
+    phone: Optional[str] = Field(default=None, max_length=64)
+    mobile: Optional[str] = Field(default=None, max_length=64)
+    ip_phone: Optional[str] = Field(default=None, max_length=64)
+    other_phone: Optional[str] = Field(default=None, max_length=64)
+    sip_line: Optional[str] = Field(default=None, max_length=128)
+    office: Optional[str] = Field(default=None, max_length=128)
+    city: Optional[str] = Field(default=None, max_length=128)
+    notes: Optional[str] = Field(default=None, max_length=512)
+
+
+class EmployeeUpdate(BaseModel):
+    full_name: Optional[Name] = None
+    display_name: Optional[str] = Field(default=None, max_length=256)
+    email: Optional[str] = Field(default=None, max_length=256)
+    title: Optional[str] = Field(default=None, max_length=256)
+    department_id: Optional[int] = None
+    phone: Optional[str] = Field(default=None, max_length=64)
+    mobile: Optional[str] = Field(default=None, max_length=64)
+    ip_phone: Optional[str] = Field(default=None, max_length=64)
+    other_phone: Optional[str] = Field(default=None, max_length=64)
+    sip_line: Optional[str] = Field(default=None, max_length=128)
+    office: Optional[str] = Field(default=None, max_length=128)
+    city: Optional[str] = Field(default=None, max_length=128)
+    notes: Optional[str] = Field(default=None, max_length=512)
+
+
+class DepartmentIn(BaseModel):
+    name: Name
+    parent_id: Optional[int] = None
+
+
+class DepartmentUpdate(BaseModel):
+    name: Optional[Name] = None
+    parent_id: Optional[int] = None
 
 
 class EmployeeDepartmentInfo(BaseModel):

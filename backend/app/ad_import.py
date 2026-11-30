@@ -7,6 +7,7 @@ from ldap3 import Connection, SUBTREE
 from ldap3.core.exceptions import LDAPException
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased, undefer
 
 from .config import settings
 from .ldap_client import open_connection
@@ -318,10 +319,151 @@ def _assign_department_heads(
             dept.head_login = top_login
 
 
+MANUAL_DN_PREFIX = "manual:"
+
+
+def _is_manual_dn(dn: str | None) -> bool:
+    return bool(dn) and dn.startswith(MANUAL_DN_PREFIX)
+
+
+async def _snapshot_manual(db: AsyncSession) -> tuple[list[dict], list[dict]]:
+    """Ручные отделы и сотрудники перед полной пересборкой из AD."""
+    Parent = aliased(Department)
+    dept_rows = (
+        await db.execute(
+            select(Department, Parent.dn.label("parent_dn"))
+            .outerjoin(Parent, Department.parent_id == Parent.id)
+            .where(Department.dn.like(f"{MANUAL_DN_PREFIX}%"))
+        )
+    ).all()
+    manual_depts = [
+        {
+            "name": d.name,
+            "dn": d.dn,
+            "parent_dn": parent_dn,
+            "head_login": d.head_login,
+            "sort_order": d.sort_order,
+        }
+        for d, parent_dn in dept_rows
+    ]
+
+    EmpDept = aliased(Department)
+    emp_rows = (
+        await db.execute(
+            select(Employee, EmpDept.dn.label("dept_dn"))
+            .outerjoin(EmpDept, Employee.department_id == EmpDept.id)
+            .options(undefer(Employee.photo))
+            .where(Employee.dn.is_(None))
+        )
+    ).all()
+    manual_emps = [
+        {
+            "login": e.login,
+            "full_name": e.full_name,
+            "display_name": e.display_name,
+            "email": e.email,
+            "title": e.title,
+            "department_dn": dept_dn,
+            "manager_login": e.manager_login,
+            "phone": e.phone,
+            "mobile": e.mobile,
+            "ip_phone": e.ip_phone,
+            "other_phone": e.other_phone,
+            "sip_line": e.sip_line,
+            "manual_phone_fields": e.manual_phone_fields,
+            "office": e.office,
+            "city": e.city,
+            "notes": e.notes,
+            "photo": e.photo,
+        }
+        for e, dept_dn in emp_rows
+    ]
+    return manual_depts, manual_emps
+
+
+async def _restore_manual(
+    db: AsyncSession,
+    manual_depts: list[dict],
+    manual_emps: list[dict],
+) -> None:
+    """Восстанавливает ручные отделы и сотрудников после пересборки из AD."""
+    all_depts = (await db.execute(select(Department))).scalars().all()
+    dn_to_dept = {d.dn: d for d in all_depts}
+
+    pending = list(manual_depts)
+    while pending:
+        progressed = False
+        for snap in list(pending):
+            parent_dn = snap["parent_dn"]
+            parent = dn_to_dept.get(parent_dn) if parent_dn else None
+            if parent_dn and parent is None:
+                continue  # родитель — ручной отдел, ещё не пересоздан
+            dept = Department(
+                name=snap["name"],
+                dn=snap["dn"],
+                parent_id=parent.id if parent else None,
+                sort_order=snap["sort_order"],
+            )
+            db.add(dept)
+            await db.flush()
+            dn_to_dept[dept.dn] = dept
+            pending.remove(snap)
+            progressed = True
+        if not progressed:
+            # Родитель не найден (удалён или цикл) — вешаем в корень
+            for snap in pending:
+                dept = Department(
+                    name=snap["name"],
+                    dn=snap["dn"],
+                    sort_order=snap["sort_order"],
+                )
+                db.add(dept)
+                await db.flush()
+                dn_to_dept[dept.dn] = dept
+            break
+
+    dept_dn_to_id = {dn: d.id for dn, d in dn_to_dept.items()}
+    existing = set(
+        (await db.execute(select(Employee.login))).scalars().all()
+    )
+
+    for snap in manual_emps:
+        if snap["login"] in existing:
+            continue  # логин появился в AD — данные из AD приоритетнее
+        emp = Employee(
+            login=snap["login"],
+            full_name=snap["full_name"],
+            display_name=snap["display_name"],
+            email=snap["email"],
+            title=snap["title"],
+            department_id=dept_dn_to_id.get(snap["department_dn"]),
+            manager_login=snap["manager_login"],
+            phone=snap["phone"],
+            mobile=snap["mobile"],
+            ip_phone=snap["ip_phone"],
+            other_phone=snap["other_phone"],
+            sip_line=snap["sip_line"],
+            manual_phone_fields=snap["manual_phone_fields"],
+            office=snap["office"],
+            city=snap["city"],
+            notes=snap["notes"],
+            photo=snap["photo"],
+        )
+        db.add(emp)
+        await db.flush()
+        existing.add(snap["login"])
+
+    for snap in manual_depts:
+        dept = dn_to_dept.get(snap["dn"])
+        if dept and snap["head_login"] in existing:
+            dept.head_login = snap["head_login"]
+
+
 async def import_from_ad(db: AsyncSession) -> dict:
     """Полная пересинхронизация в одной транзакции; при ошибке вызывающий делает rollback."""
     users_raw, ou_map = await asyncio.to_thread(_fetch_from_ad_sync)
     manual_phones = await _snapshot_manual_phones(db)
+    manual_depts, manual_emps = await _snapshot_manual(db)
     sort_orders = dict(
         (await db.execute(select(Department.dn, Department.sort_order))).all()
     )
@@ -335,5 +477,6 @@ async def import_from_ad(db: AsyncSession) -> dict:
     )
     _resolve_managers(emp_by_login, emp_by_dn)
     _assign_department_heads(dept_by_dn, emp_by_login)
+    await _restore_manual(db, manual_depts, manual_emps)
     await db.commit()
     return {"departments": len(dept_by_dn), "employees": len(emp_by_login)}
