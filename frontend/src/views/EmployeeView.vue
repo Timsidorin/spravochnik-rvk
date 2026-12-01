@@ -180,6 +180,23 @@
           </div>
         </div>
 
+        <div v-if="emp.manager_name" class="detail-row">
+          <div class="detail-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+          <div class="detail-label">Руководитель</div>
+          <div class="detail-value">
+            <RouterLink
+              :to="{ name: 'employee', params: { login: emp.manager_login } }"
+              class="detail-link dept-link"
+            >{{ emp.manager_name }}</RouterLink>
+          </div>
+        </div>
+
         <div v-if="emp.office" class="detail-row">
           <div class="detail-icon">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -202,6 +219,21 @@
           </div>
           <div class="detail-label">Город</div>
           <div class="detail-value">{{ emp.city }}</div>
+        </div>
+      </div>
+
+      <div v-if="emp.subordinates?.length" class="detail-section">
+        <div class="section-heading">Подчинённые · {{ emp.subordinates.length }}</div>
+        <div class="sub-list">
+          <RouterLink
+            v-for="s in emp.subordinates"
+            :key="s.login"
+            :to="{ name: 'employee', params: { login: s.login } }"
+            class="sub-item"
+          >
+            <span class="sub-name">{{ s.full_name }}</span>
+            <span class="sub-login">@{{ s.login }}</span>
+          </RouterLink>
         </div>
       </div>
     </div>
@@ -382,7 +414,7 @@ function goToDept() {
   border: none;
   cursor: pointer;
   padding: 4px 0;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
   transition: color 120ms ease;
   font-family: inherit;
 }
@@ -395,28 +427,28 @@ function goToDept() {
   background: var(--bg-surface, #ffffff);
   border: 1px solid var(--border, #e7e5e4);
   border-radius: 16px;
-  padding: 36px;
+  padding: 20px 24px;
   box-shadow: var(--shadow-sm, 0 1px 3px rgba(28,25,23,0.04));
 }
 
 .emp-detail-header {
   display: flex;
   align-items: center;
-  gap: 20px;
-  margin-bottom: 32px;
-  padding-bottom: 28px;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--border, #e7e5e4);
 }
 
 .emp-detail-avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 14px;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 600;
-  font-size: 20px;
+  font-size: 16px;
   color: #ffffff;
   flex-shrink: 0;
   letter-spacing: 0.02em;
@@ -468,17 +500,17 @@ function goToDept() {
 }
 
 .emp-detail-name {
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary, #1c1917);
   line-height: 1.2;
-  margin: 0 0 4px;
+  margin: 0 0 2px;
 }
 
 .emp-detail-email {
   display: inline-block;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   font-size: 14px;
   font-weight: 600;
   color: var(--text-tertiary, #a8a29e);
@@ -492,9 +524,9 @@ function goToDept() {
 }
 
 .emp-detail-title {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-secondary, #57534e);
-  margin: 0 0 6px;
+  margin: 0 0 4px;
 }
 
 .emp-detail-login {
@@ -569,7 +601,7 @@ function goToDept() {
 }
 
 .detail-section {
-  margin-bottom: 28px;
+  margin-bottom: 16px;
 }
 
 .detail-section:last-child {
@@ -582,15 +614,15 @@ function goToDept() {
   color: var(--text-tertiary, #a8a29e);
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  margin-bottom: 12px;
+  margin-bottom: 6px;
   padding-left: 39px;
 }
 
 .detail-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 0;
+  gap: 10px;
+  padding: 7px 0;
   border-bottom: 1px solid var(--bg-subtle, #f5f5f4);
   position: relative;
 }
@@ -693,6 +725,48 @@ function goToDept() {
   padding: 32px 16px;
   color: var(--text-tertiary, #a8a29e);
   font-size: 13px;
+}
+
+.sub-list {
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border, #e7e5e4);
+  border-radius: 12px;
+  overflow-y: auto;
+  max-height: 280px;
+}
+
+.sub-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 14px;
+  text-decoration: none;
+  color: inherit;
+  border-bottom: 1px solid var(--bg-subtle, #f5f5f4);
+  transition: background 120ms ease;
+}
+
+.sub-item:last-child {
+  border-bottom: none;
+}
+
+.sub-item:hover {
+  background: var(--bg-subtle, #f5f5f4);
+  text-decoration: none;
+}
+
+.sub-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary, #1c1917);
+}
+
+.sub-login {
+  font-size: 12px;
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  color: var(--text-tertiary, #a8a29e);
+  flex-shrink: 0;
 }
 
 .emp-detail-error {

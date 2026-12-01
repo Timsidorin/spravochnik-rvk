@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import get_optional_user, is_admin
 from ..database import get_db
+from ..employee_out import to_shorts
 from ..models import Department, Employee
 from ..schemas import EmployeeDepartmentInfo, EmployeeShort
 
@@ -25,7 +26,7 @@ async def get_employee(
     emp = await _find(db, login)
     if not emp:
         raise HTTPException(status_code=404, detail="Сотрудник не найден")
-    item = EmployeeShort.model_validate(emp)
+    item = (await to_shorts(db, [emp]))[0]
     if not user or not await is_admin(db, user["sub"]):
         item.notes = None
     return item

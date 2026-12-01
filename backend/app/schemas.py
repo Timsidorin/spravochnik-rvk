@@ -34,6 +34,11 @@ class AdminOut(BaseModel):
     added_by: Optional[str] = None
 
 
+class SubordinateOut(BaseModel):
+    login: str
+    full_name: str
+
+
 class EmployeeShort(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -53,6 +58,9 @@ class EmployeeShort(BaseModel):
     department_name: Optional[str] = None
     notes: Optional[str] = None
     manual: bool = False
+    subordinates: list[SubordinateOut] = []
+    manager_login: Optional[str] = None
+    manager_name: Optional[str] = None
 
 
 class DepartmentNode(BaseModel):

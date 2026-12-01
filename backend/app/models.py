@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 
 from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, LargeBinary
@@ -61,6 +62,8 @@ class Employee(Base):
     office = Column(String)
     city = Column(String)
     notes = Column(String)
+    # JSON-список прямых подчинённых из AD directReports: [{"login","full_name"}]
+    subordinates_json = Column("subordinates", String)
 
     photo = deferred(Column(LargeBinary))
     dn = Column(String, unique=True, index=True)
@@ -72,6 +75,15 @@ class Employee(Base):
     def manual(self) -> bool:
         """True для сотрудников, добавленных вручную (не из AD)."""
         return self.dn is None
+
+    @property
+    def subordinates(self) -> list[dict]:
+        if not self.subordinates_json:
+            return []
+        try:
+            return json.loads(self.subordinates_json)
+        except (ValueError, TypeError):
+            return []
 
     def __repr__(self) -> str:
         return f"<Employee {self.login}>"

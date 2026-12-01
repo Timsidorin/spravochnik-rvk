@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 from collections import Counter
 from contextlib import suppress
@@ -137,7 +138,7 @@ def _fetch_users(conn: Connection) -> list[dict]:
         search_scope=SUBTREE,
         attributes=[
             "sAMAccountName", "cn", "displayName", "mail", "title",
-            "manager", "distinguishedName", "thumbnailPhoto",
+            "manager", "distinguishedName", "thumbnailPhoto", "directReports",
             *AD_PHONE_ATTRS.values(),
             "physicalDeliveryOfficeName", "l", "info",
         ],
@@ -276,12 +277,32 @@ async def _build_employees(
             **{**_ad_phones(attrs), **manual},
         )
         db.add(emp)
+        # DN прямых подчинённых из AD — резолвим в логины после сборки всех сотрудников
+        dr = attrs.get("directReports") or []
+        if isinstance(dr, str):
+            dr = [dr]
+        emp._dr_dns = [str(d) for d in dr]
         emp_by_login[login] = emp
         if dn:
             emp_by_dn[dn] = emp
 
     await db.flush()
     return emp_by_login, emp_by_dn
+
+
+def _resolve_subordinates(
+    emp_by_login: dict[str, Employee],
+    emp_by_dn: dict[str, Employee],
+) -> None:
+    for emp in emp_by_login.values():
+        subs = []
+        for dn in getattr(emp, "_dr_dns", []):
+            target = emp_by_dn.get(dn)
+            if target is not None and target is not emp:
+                subs.append({"login": target.login, "full_name": target.full_name})
+        emp.subordinates_json = (
+            json.dumps(subs, ensure_ascii=False) if subs else None
+        )
 
 
 def _resolve_managers(
@@ -476,6 +497,7 @@ async def import_from_ad(db: AsyncSession) -> dict:
         db, users_raw, dept_by_dn, manual_phones
     )
     _resolve_managers(emp_by_login, emp_by_dn)
+    _resolve_subordinates(emp_by_login, emp_by_dn)
     _assign_department_heads(dept_by_dn, emp_by_login)
     await _restore_manual(db, manual_depts, manual_emps)
     await db.commit()

@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import get_optional_user, is_admin
 from ..database import get_db
+from ..employee_out import to_shorts
 from ..models import Department, Employee
 from ..schemas import DepartmentNode, DepartmentDetail, EmployeeShort, SearchResult
 
@@ -137,13 +138,10 @@ async def search(
     )
 
     can_see_notes = user is not None and await is_admin(db, user["sub"])
-    out = []
-    for e in employees:
-        item = EmployeeShort.model_validate(e)
-        item.department_name = dept_names.get(e.department_id)
+    out = await to_shorts(db, employees, dept_names)
+    for item in out:
         if not can_see_notes:
             item.notes = None
-        out.append(item)
 
     return SearchResult(
         employees=out,
@@ -179,15 +177,13 @@ async def get_department(
     ).scalars().all()
 
     can_see_notes = user is not None and await is_admin(db, user["sub"])
-
-    def to_short(e: Employee) -> EmployeeShort:
-        item = EmployeeShort.model_validate(e)
-        if not can_see_notes:
+    shorts = await to_shorts(db, all_emps)
+    if not can_see_notes:
+        for item in shorts:
             item.notes = None
-        return item
 
-    head = next((e for e in all_emps if e.login == dept.head_login), None)
-    others = [e for e in all_emps if e is not head]
+    head = next((s for s in shorts if s.login == dept.head_login), None)
+    others = [s for s in shorts if s is not head]
 
     return DepartmentDetail(
         id=dept.id,
@@ -195,6 +191,6 @@ async def get_department(
         parent_id=dept.parent_id,
         head_login=dept.head_login,
         manual=_is_manual_dept(dept),
-        head=to_short(head) if head else None,
-        employees=[to_short(e) for e in others],
+        head=head,
+        employees=others,
     )

@@ -12,6 +12,7 @@ from ..config import normalize_login
 from ..photos import prepare_photo
 from ..auth import require_admin
 from ..database import get_db
+from ..employee_out import to_shorts
 from ..models import Department, Employee
 from ..phones import AD_PHONE_ATTRS, dump_manual_fields, manual_fields, normalize_phone
 from ..schemas import (
@@ -73,14 +74,9 @@ async def directory(
         )
     ).scalars().all()
     dept_names = {d.id: d.name for d in depts}
-    out = []
-    for e in emps:
-        item = EmployeeShort.model_validate(e)
-        item.department_name = dept_names.get(e.department_id)
-        out.append(item)
     return DirectoryAdmin(
         departments=[_dept_flat(d) for d in depts],
-        employees=out,
+        employees=await to_shorts(db, emps, dept_names),
     )
 
 
