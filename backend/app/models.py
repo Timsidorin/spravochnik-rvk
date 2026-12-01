@@ -62,7 +62,7 @@ class Employee(Base):
     office = Column(String)
     city = Column(String)
     notes = Column(String)
-    # JSON-список прямых подчинённых из AD directReports: [{"login","full_name"}]
+    # JSON-список прямых подчинённых из AD directReports: [{"login","full_name","phone"}]
     subordinates_json = Column("subordinates", String)
 
     photo = deferred(Column(LargeBinary))

@@ -37,6 +37,7 @@ class AdminOut(BaseModel):
 class SubordinateOut(BaseModel):
     login: str
     full_name: str
+    phone: Optional[str] = None
 
 
 class EmployeeShort(BaseModel):

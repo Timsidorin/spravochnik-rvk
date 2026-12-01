@@ -299,7 +299,11 @@ def _resolve_subordinates(
         for dn in getattr(emp, "_dr_dns", []):
             target = emp_by_dn.get(dn)
             if target is not None and target is not emp:
-                subs.append({"login": target.login, "full_name": target.full_name})
+                subs.append({
+                    "login": target.login,
+                    "full_name": target.full_name,
+                    "phone": target.phone,
+                })
         emp.subordinates_json = (
             json.dumps(subs, ensure_ascii=False) if subs else None
         )

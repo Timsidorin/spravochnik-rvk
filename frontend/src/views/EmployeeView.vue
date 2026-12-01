@@ -230,9 +230,10 @@
             :key="s.login"
             :to="{ name: 'employee', params: { login: s.login } }"
             class="sub-item"
+            :title="`@${s.login}`"
           >
             <span class="sub-name">{{ s.full_name }}</span>
-            <span class="sub-login">@{{ s.login }}</span>
+            <span v-if="s.phone" class="sub-phone">{{ formatPhone(s.phone) }}</span>
           </RouterLink>
         </div>
       </div>
@@ -760,12 +761,16 @@ function goToDept() {
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary, #1c1917);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.sub-login {
-  font-size: 12px;
-  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-  color: var(--text-tertiary, #a8a29e);
+.sub-phone {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #1d4ed8;
   flex-shrink: 0;
 }
 
